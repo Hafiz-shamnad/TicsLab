@@ -1,7 +1,11 @@
 fastapi
 uvicorn
-pydantic
+sqlalchemy
 slowapi
 python-jose[cryptography]
 passlib[bcrypt]
-sqlalchemy
+bcrypt==4.0.1
+email-validator
+python-multipart
+python-dotenv
+werkzeug

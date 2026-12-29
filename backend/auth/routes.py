@@ -1,18 +1,14 @@
-# backend/routes.py
-
 from fastapi import APIRouter, HTTPException, Depends, Request
 from sqlalchemy.orm import Session
-from slowapi import Limiter
-from slowapi.util import get_remote_address
 import logging
 
 from auth.models import User
 from auth.schemas import RegisterSchema, LoginSchema
 from auth.utils import get_password_hash, verify_password, create_access_token, get_db
+from rate_limit import limiter
 
 router = APIRouter()
 
-limiter = Limiter(key_func=get_remote_address)
 logger = logging.getLogger("tics")
 
 
@@ -41,6 +37,6 @@ async def login(request: Request, credentials: LoginSchema, db: Session = Depend
         logger.warning(f"Failed login attempt: {credentials.email}")
         raise HTTPException(status_code=400, detail="Invalid credentials")
 
-    access_token = create_access_token(data={"sub": user.email})
+    access_token = create_access_token(data={"sub": user.email, "full_name": user.full_name})
     logger.info(f"User logged in: {credentials.email}")
     return {"access_token": access_token, "token_type": "bearer"}

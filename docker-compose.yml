@@ -1,34 +1,22 @@
-version: "3.9"
-
 services:
   backend:
     build: ./backend
-    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    environment:
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-}
+      DATABASE_URL: sqlite:////data/ticslab.db
+      STORAGE_DIR: /data/storage
     volumes:
-      - ./backend:/app
-    env_file:
-      - .env
-    depends_on:
-      - db
-    ports:
-      - "8000:8000"
+      - data:/data
 
   frontend:
-    build: ./frontend
-    command: npm run dev
-    volumes:
-      - ./frontend:/app
+    build:
+      context: ./frontend
+      args:
+        BACKEND_URL: http://backend:8000
     ports:
-      - "3000:3000"
-
-  db:
-    image: postgres:15
-    environment:
-      POSTGRES_DB: ticslab
-      POSTGRES_USER: ticslabuser
-      POSTGRES_PASSWORD: strongpassword
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - backend
 
 volumes:
-  postgres_data:
+  data:

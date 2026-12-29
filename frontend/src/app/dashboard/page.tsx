@@ -8,7 +8,7 @@ import Button from "../components/common/Button";
 import RepoList from "../components/RepoList"
 
 interface DecodedUser {
-  email?: string;
+  sub?: string;
   full_name?: string;
   [key: string]: any;
 }
@@ -44,7 +44,7 @@ export default function Dashboard() {
 return (
     <div className="min-h-screen bg-gray-50 p-8">
       <h1 className="text-3xl font-bold mb-6 text-center">
-        Welcome, {user?.full_name || user?.email}!
+        Welcome, {user?.full_name || user?.sub}!
       </h1>
 
       <div className="max-w-4xl mx-auto bg-white p-8 rounded-xl shadow-md space-y-10">

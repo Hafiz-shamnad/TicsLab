@@ -1,103 +1,81 @@
-# 🛠️ TICS — Team Integrated Collaborative System
+# TicsLab
 
-TICS is a modern, full-stack collaborative development platform tailored for teams working on projects involving code, design, and file sharing. Think GitHub meets real-time collaboration, powered by secure APIs and a clean Next.js frontend.
+A small web app for sharing files with a team and keeping every version. Built with Next.js and FastAPI.
 
-## 🚀 Features
+![Comparing two versions of a file](docs/diff.png)
 
-* 🧑‍💻 **Repository Management**: Create, manage, and collaborate on repositories
-* 📁 **File Upload & Sharing**: Upload files to repos securely, with role-based access control
-* 👥 **Collaborators System**: Add members with `read`, `write`, or `admin` roles
-* 🔒 **JWT Auth System**: Secure login and protected routes using FastAPI + Auth tokens
-* 🌐 **Cross-Origin Enabled**: CORS setup for frontend-backend integration
-* ⚙️ **Rate Limiting**: API protection with `slowapi`
+## What it does
 
-## 🧱 Tech Stack
+- Create repositories and upload files up to 10 MB
+- Keep every version of a file, view it, download it, and compare any two text versions
+- Share a repository with others as `read`, `write` or `admin`
 
-| Frontend          | Backend        | Auth                    | Dev Tools          |
-| ----------------- | -------------- | ----------------------- | ------------------ |
-| Next.js (App Dir) | FastAPI        | JWT Bearer Tokens       | Docker-ready (WIP) |
-| Tailwind CSS      | SQLAlchemy ORM | OAuth Support (Planned) | RESTful APIs       |
+![Repositories](docs/dashboard.png)
 
----
+| Role | View and download | Upload | Delete versions, manage people |
+| --- | --- | --- | --- |
+| `read` | Yes | | |
+| `write` | Yes | Yes | |
+| `admin` | Yes | Yes | Yes |
 
-## 📂 Project Structure
+## How it works
 
+| Part | Built with |
+| --- | --- |
+| Website (`frontend/`) | Next.js 15, TypeScript, Tailwind CSS |
+| API (`backend/`) | FastAPI, SQLAlchemy |
+| Storage | Files on disk, details in SQLite (or set `DATABASE_URL`) |
+
+The browser only talks to the website, which passes API calls on to the backend. Each upload is stored with its SHA-256 hash, and uploading the same content twice is refused.
+
+## Run it
+
+With Docker:
+
+```bash
+git clone https://github.com/Hafiz-shamnad/TicsLab.git
+cd TicsLab
+docker compose up --build         # http://localhost:3000
 ```
-ticslab/
-├── backend/
-│   ├── auth/                # Authentication system (login, JWT, models)
-│   ├── repos/               # Repositories and files logic
-│   ├── storage/             # Uploaded files stored per repo
-│   ├── main.py              # FastAPI app entry
-│   └── config.py            # CORS + DB configs
-├── frontend/
-│   ├── app/
-│   │   ├── repos/[repoId]/files/page.tsx   # Files listing UI
-│   │   └── context/AuthContext.tsx         # Auth token context
-│   └── next.config.js       # Rewrites to backend API
-└── README.md
-```
 
----
-
-## ⚙️ Getting Started
-
-### 🔧 Backend
+Or without it, with Python 3.11 or newer and Node.js 20 or newer:
 
 ```bash
 cd backend
 python -m venv venv
-source venv/bin/activate
+source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
+cp .env.example .env              # then set JWT_SECRET_KEY
 uvicorn main:app --reload
 ```
 
-### 💻 Frontend
+In a second terminal, from the `TicsLab` folder:
 
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev                       # http://localhost:3000
 ```
 
-Make sure your `.env` and `config.py` are correctly configured.
+## Security
 
----
+- Passwords are stored as bcrypt hashes; login attempts are limited to 5 a minute
+- Every file request checks the user's role in that repository
+- File names are cleaned, so an upload can't land outside its repository's folder
 
-## 🔐 Auth Flow
+## Tests
 
-* On login, a JWT token is issued and stored in frontend context
-* All protected endpoints require `Authorization: Bearer <token>`
-* User roles (`read`, `write`, `admin`) define repo access levels
+```bash
+cd backend
+pip install pytest httpx
+pytest
+```
 
----
+## Limits
 
-## 📦 API Overview
+- People are added through the API (`POST /api/repos/{id}/collaborators`); there is no page for it yet
+- A login lasts one hour and then you sign in again
 
-| Method | Endpoint                       | Description                    |
-| ------ | ------------------------------ | ------------------------------ |
-| GET    | `/api/repos/{id}/files/`       | List files in a repo           |
-| POST   | `/api/repos/{id}/files/upload` | Upload file (admin/write only) |
-| GET    | `/api/repos/{id}/files/{file}` | Download specific file         |
-| POST   | `/api/auth/login`              | Login and get token            |
-| GET    | `/api/auth/me`                 | Verify token and fetch user    |
+## License
 
----
-
-## 🧪 Known Issues
-
-* Double requests in dev mode due to React Strict Mode
-* No real-time collaboration yet (planned via WebSockets)
-* Minimal error handling for file overwrite/duplicate logic
-
----
-
-## 🤝 Contribution
-
-Want to contribute or test TICS for your team? Feel free to fork and submit a PR — or [start a discussion](#) with your idea.
-
----
-
-## 📜 License
-
-MIT © Hafiz Shamnad
+[MIT](LICENSE)

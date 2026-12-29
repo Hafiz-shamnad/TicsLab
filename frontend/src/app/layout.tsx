@@ -3,14 +3,14 @@ import './styles/globals.css';
 import { AuthProvider } from "./context/AuthContext";
 
 export const metadata: Metadata = {
-  title: 'TicsLab - IoT Collaboration Platform',
-  description: 'Build and collaborate on IoT projects with TicsLab',
+  title: 'TicsLab',
+  description: 'Share files with your team and keep every version.',
 };
 
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html>
+    <html lang="en">
       <body>
         <AuthProvider>
           {children}

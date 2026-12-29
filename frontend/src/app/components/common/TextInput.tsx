@@ -1,4 +1,4 @@
-interface TextInputProps extends React.InputHTMLAttributes<HTMLInputElement> {}
+type TextInputProps = React.InputHTMLAttributes<HTMLInputElement>;
 
 export default function TextInput({ className = "", ...rest }: TextInputProps) {
   return (

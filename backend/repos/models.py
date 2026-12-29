@@ -13,7 +13,7 @@ class RoleEnum(str, Enum):
 class Repository(Base):
     __tablename__ = "repositories"
     id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, unique=True, index=True, nullable=False)
+    name = Column(String, index=True, nullable=False)  # unique per owner, checked on creation
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     owner = relationship("User", back_populates="repositories")
     collaborators = relationship("Collaborator", back_populates="repository", cascade="all, delete-orphan")

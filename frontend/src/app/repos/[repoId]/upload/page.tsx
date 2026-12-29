@@ -24,7 +24,6 @@ export default function UploadPage() {
   const router = useRouter();
   const { repoId } = useParams();
 
-  console.log("UploadPage rendered, repoId:", repoId, "token:", !!token, "authLoading:", authLoading);
 
   const textFileExtensions = [".txt", ".md", ".py", ".js", ".ts", ".json", ".css", ".html"];
   const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
@@ -35,7 +34,7 @@ export default function UploadPage() {
         headers: { Authorization: `Bearer ${token}` },
       });
       const versions = response.data;
-      const latest = versions.length > 0 ? Math.max(...versions.map((v: any) => v.version)) : 0;
+      const latest = versions.length > 0 ? Math.max(...versions.map((v: any) => v.version_number)) : 0;
       setLatestVersion(latest);
       setVersionNumber(latest + 1);
     } catch (err: any) {
@@ -63,7 +62,6 @@ export default function UploadPage() {
     setIsDragging(false);
     const selectedFile = e.dataTransfer.files[0];
     if (selectedFile) {
-      console.log("File dropped:", selectedFile.name);
       handleFileChange(selectedFile);
     }
   };
@@ -71,7 +69,6 @@ export default function UploadPage() {
   const handleFileSelect = (e: ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     if (selectedFile) {
-      console.log("File selected:", selectedFile.name);
       handleFileChange(selectedFile);
     }
     if (fileInputRef.current) {
@@ -101,7 +98,6 @@ export default function UploadPage() {
     if (isTextFile) {
       const reader = new FileReader();
       reader.onload = (e) => {
-        console.log("File content read:", e.target?.result);
         setContent(e.target?.result as string);
       };
       reader.onerror = () => setError("Failed to read file content.");
@@ -121,7 +117,6 @@ export default function UploadPage() {
       return;
     }
 
-    console.log("Uploading file:", file.name, "version:", versionNumber, "description:", versionDescription);
     setStatus("uploading");
     setProgress(0);
 
@@ -142,14 +137,13 @@ export default function UploadPage() {
       return response.data;
     };
 
+    let interval: ReturnType<typeof setInterval> | undefined;
     try {
-      const interval = setInterval(() => {
+      interval = setInterval(() => {
         setProgress((prev) => (prev ? Math.min(prev + 10, 90) : 10));
       }, 200);
 
-      const { filename, version, sha256 } = await uploadFile(token!);
-      console.log("Upload success:", { filename, version, sha256 });
-      await navigator.clipboard.writeText(sha256);
+      const { filename } = await uploadFile(token!);
 
       clearInterval(interval);
       setProgress(100);
@@ -169,9 +163,7 @@ export default function UploadPage() {
             const intervalRetry = setInterval(() => {
               setProgress((prev) => (prev ? Math.min(prev + 10, 90) : 10));
             }, 200);
-            const { filename, version, sha256 } = await uploadFile(newToken);
-            console.log("Retry upload success:", { filename, version, sha256 });
-            await navigator.clipboard.writeText(sha256);
+            const { filename } = await uploadFile(newToken);
             clearInterval(intervalRetry);
             setProgress(100);
             setStatus("success");
@@ -198,7 +190,6 @@ export default function UploadPage() {
   useEffect(() => {
     if (authLoading) return;
     if (!token) {
-      console.log("No token, redirecting to login");
       setError("Authentication required. Please log in.");
       router.push("/login");
     }

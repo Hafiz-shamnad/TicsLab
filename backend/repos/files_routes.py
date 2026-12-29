@@ -10,20 +10,21 @@ import logging
 from .models import Repository, RepoFile, RepoFileVersion, RoleEnum
 from auth.models import User
 from auth.utils import get_db, get_current_user
+from config import STORAGE_DIR
 from typing import Optional
 
-logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/repos/{repo_id}/files", tags=["Repo Files"])
 
-STORAGE_ROOT = Path("storage").resolve()
+MAX_FILE_SIZE = 10 * 1024 * 1024
+STORAGE_ROOT = Path(STORAGE_DIR).resolve()
 
 def safe_repo_path(repo_id: int, *parts: str) -> Path:
     """Return a safe absolute path inside storage/repo_<id>/."""
     base = STORAGE_ROOT / f"repo_{repo_id}"
     full = base.joinpath(*parts).resolve()
-    if not str(full).startswith(str(base)):
+    if not full.is_relative_to(base):
         raise HTTPException(status_code=400, detail="Invalid path")
     return full
 
@@ -34,7 +35,7 @@ def _get_repo_path(repo_id: int) -> Path:
         path.mkdir(parents=True, exist_ok=True)
     except Exception as e:
         logger.error(f"Failed to create storage path for repo {repo_id}: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Failed to create storage directory: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to create storage directory")
     return path
 
 def _assert_write_perm(repo: Repository, user: User):
@@ -57,7 +58,7 @@ def calc_sha256(upload: UploadFile) -> str:
     upload.file.seek(0)
     return sha.hexdigest()
 
-@router.get("/", summary="List files")
+@router.get("", summary="List files")
 def list_files(
     repo_id: int,
     db: Session = Depends(get_db),
@@ -161,6 +162,9 @@ def upload_file(
     if upload.size is None or upload.size == 0:
         raise HTTPException(status_code=400, detail="Empty file not allowed")
 
+    if upload.size > MAX_FILE_SIZE:
+        raise HTTPException(status_code=413, detail="File size exceeds 10MB limit")
+
     repo_dir = _get_repo_path(repo_id)
     sha256 = calc_sha256(upload)
     upload_size = upload.size
@@ -216,10 +220,13 @@ def upload_file(
             version_description=version_description[:255] if version_description else None
         ))
         db.commit()
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
         db.rollback()
         logger.error(f"Failed to upload file '{filename}' to repo {repo_id}: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"File upload failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="File upload failed")
 
     return {
         "message": "File uploaded (versioned)",
@@ -275,7 +282,7 @@ def delete_file_version(
     except Exception as e:
         db.rollback()
         logger.error(f"Failed to delete version {version_number} of file '{filename}' in repo {repo_id}: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Version deletion failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Version deletion failed")
     return {"message": f"Version {version_number} of file '{filename}' deleted"}
 
 @router.get("/role", summary="Get user role for repository")

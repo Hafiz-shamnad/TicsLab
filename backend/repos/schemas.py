@@ -28,11 +28,5 @@ class RepoOut(BaseModel):
     name: str
     owner_email: EmailStr
 
-    class Config:
-        orm_mode = True
-
 class RepoOutExtended(RepoOut):
     collaborators: List[RepoCollaboratorOut] = []
-
-    class Config:
-        from_attributes = True

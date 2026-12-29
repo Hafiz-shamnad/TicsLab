@@ -8,6 +8,7 @@ interface AuthContextProps {
   login: (t: string) => void;
   logout: () => void;
   loading: boolean;
+  setToken: (t: string | null) => void;
   refreshToken: () => Promise<string | null>;
 }
 
@@ -37,36 +38,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.push("/login");
   };
 
+  // Tokens can't be renewed, so an expired one means signing in again
   const refreshToken = async (): Promise<string | null> => {
-    try {
-      const response = await fetch("http://localhost:8000/api/refresh", {
-        method: "POST",
-        credentials: "include", // Include cookies if refresh token is stored in HttpOnly cookies
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }), // Adjust payload based on backend requirements
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to refresh token");
-      }
-
-      const data = await response.json();
-      const newToken = data.token; // Adjust based on backend response structure
-      if (newToken) {
-        localStorage.setItem("token", newToken);
-        setToken(newToken);
-        return newToken;
-      }
-      return null;
-    } catch (error) {
-      console.error("Token refresh failed:", error);
-      logout();
-      return null;
-    }
+    logout();
+    return null;
   };
 
   return (
-    <AuthContext.Provider value={{ token, login, logout, loading, refreshToken }}>
+    <AuthContext.Provider value={{ token, setToken, login, logout, loading, refreshToken }}>
       {children}
     </AuthContext.Provider>
   );

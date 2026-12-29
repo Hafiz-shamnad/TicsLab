@@ -1,12 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from typing import List
 from auth.models import User
 from .models import  Repository, Collaborator, RoleEnum
 from .schemas import (
     RepoCreate,
-    RepoOut,
-    RepoOutExtended, 
+    RepoOutExtended,
     RepoCollaboratorCreate,
     RepoCollaboratorOut,
 )
@@ -14,15 +14,13 @@ from auth.utils import get_db, get_current_user
 
 router = APIRouter(tags=["Repositories"])
 
-@router.post("/create-repo", response_model=RepoOut, status_code=status.HTTP_201_CREATED)
+@router.post("/create-repo", response_model=RepoOutExtended, status_code=status.HTTP_201_CREATED)
 def create_repository(repo: RepoCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    print(f"[CREATE_REPO] Authenticated user: {current_user.email if current_user else 'None'}")
-    
     # Check if repo name already exists for this user (case-insensitive)
     existing = (
         db.query(Repository)
         .filter(Repository.owner_id == current_user.id)
-        .filter(Repository.name.ilike(repo.name))
+        .filter(func.lower(Repository.name) == repo.name.strip().lower())
         .first()
     )
     if not repo.name.strip():
@@ -38,13 +36,11 @@ def create_repository(repo: RepoCreate, db: Session = Depends(get_db), current_u
         owner_collab = Collaborator(repo_id=new_repo.id, user_id=current_user.id, role=RoleEnum.admin)
         db.add(owner_collab)
         db.commit()
-    except Exception as e:
+    except Exception:
         db.rollback()
-        import traceback; traceback.print_exc()
-        print(f"[ERROR] Failed to create repo: {e}")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create repository")
 
-    return RepoOut(
+    return RepoOutExtended(
         id=new_repo.id,
         name=new_repo.name,
         owner_email=current_user.email,
@@ -74,7 +70,7 @@ def add_collaborator(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to add collaborators")
 
     # Find user by email (case-insensitive)
-    user = db.query(User).filter(User.email.ilike(collab.user_email.strip())).first()
+    user = db.query(User).filter(func.lower(User.email) == collab.user_email.strip().lower()).first()
     if not user:
         # Avoid leaking whether email exists or not - generic message
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User to add not found")
@@ -104,7 +100,7 @@ def add_collaborator(
     return RepoCollaboratorOut(user_email=user.email, role=new_collab.role)
 
 
-@router.get("/", response_model=List[RepoOutExtended])
+@router.get("", response_model=List[RepoOutExtended])
 def list_repositories(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     # List repos where user is owner or collaborator
     repos = (
@@ -121,7 +117,7 @@ def list_repositories(db: Session = Depends(get_db), current_user: User = Depend
             for collab in repo.collaborators
         ]
         out.append(
-            RepoOut(
+            RepoOutExtended(
                 id=repo.id,
                 name=repo.name,
                 owner_email=repo.owner.email,

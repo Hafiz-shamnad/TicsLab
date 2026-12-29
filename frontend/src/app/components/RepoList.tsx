@@ -12,10 +12,10 @@ interface Repo {
   id: number;
   name: string;
   owner_email: string;
-  collaborators: string[];
+  collaborators: { user_email: string; role: string }[];
 }
 
-interface File {
+interface RepoFile {
   filename: string;
   uploaded_at: string;
   sha256: string;
@@ -26,7 +26,7 @@ interface File {
 export default function RepoList() {
   const { token, setToken, refreshToken, logout, loading: authLoading } = useAuth();
   const [repos, setRepos] = useState<Repo[]>([]);
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<RepoFile[]>([]);
   const [selectedRepoId, setSelectedRepoId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +36,7 @@ export default function RepoList() {
   const fetchRepos = async (retry = true) => {
     setLoading(true);
     try {
-      const response = await API.get("/api/repos/");
+      const response = await API.get("/api/repos");
       setRepos(response.data);
       setError(null);
     } catch (err: any) {
@@ -62,7 +62,7 @@ export default function RepoList() {
 
   const fetchFiles = async (repoId: number, retry = true) => {
     try {
-      const response = await API.get(`/api/repos/${repoId}/files/`);
+      const response = await API.get(`/api/repos/${repoId}/files`);
       setFiles(response.data);
       setError(null);
     } catch (err: any) {
@@ -135,18 +135,15 @@ export default function RepoList() {
     };
 
     try {
-      const { filename, version, sha256 } = await uploadFile(token!);
-      await navigator.clipboard.writeText(sha256);
+      await uploadFile(token!);
       await fetchFiles(repoId);
-      setSelectedRepoId(null);
     } catch (err: any) {
       if (err.response?.status === 401) {
         try {
           const newToken = await refreshToken();
           if (newToken) {
             setToken(newToken);
-            const { filename, version, sha256 } = await uploadFile(newToken);
-            await navigator.clipboard.writeText(sha256);
+            await uploadFile(newToken);
             await fetchFiles(repoId);
             setSelectedRepoId(null);
             return;
@@ -221,9 +218,10 @@ export default function RepoList() {
           {repos.map((repo) => (
             <div key={repo.id} className="border rounded p-4">
               <RepoCard
-                {...repo}
+                name={repo.name}
+                owner_email={repo.owner_email}
+                collaborators={repo.collaborators}
                 onClick={() => handleRepoClick(repo.id)}
-                onUpload={() => handleFileSelect(repo.id)}
               />
               {selectedRepoId === repo.id && (
                 <>

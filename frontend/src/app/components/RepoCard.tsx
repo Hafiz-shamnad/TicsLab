@@ -6,21 +6,17 @@ interface Collaborator {
 }
 
 interface RepoCardProps {
-  id: number;
   name: string;
   owner_email: string;
   collaborators: Collaborator[];
   onClick: () => void;
-  onUpload: () => void;
 }
 
 export default function RepoCard({
-  id,
   name,
   owner_email,
   collaborators,
   onClick,
-  onUpload,
 }: RepoCardProps) {
   return (
     <div

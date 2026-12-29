@@ -17,7 +17,7 @@ interface FileVersion {
 }
 
 export default function VersionsPage() {
-  const { token, refreshToken, logout } = useAuth();
+  const { token, refreshToken, logout, loading: authLoading } = useAuth();
   const [versions, setVersions] = useState<FileVersion[]>([]);
   const [role, setRole] = useState<string>("read");
   const [content, setContent] = useState<string | null>(null);
@@ -212,6 +212,7 @@ export default function VersionsPage() {
   };
 
   useEffect(() => {
+    if (authLoading) return;
     if (!token) {
       setError("Authentication required. Please log in.");
       setLoading(false);
@@ -219,7 +220,7 @@ export default function VersionsPage() {
       return;
     }
     Promise.all([fetchVersions(), fetchUserRole()]).finally(() => setLoading(false));
-  }, [token, repoId, filename]);
+  }, [token, authLoading, repoId, filename]);
 
   useEffect(() => {
     if (selectedVersion) {
@@ -256,7 +257,7 @@ export default function VersionsPage() {
         >
           {versions.map((v) => (
             <option key={v.version_number} value={v.version_number}>
-              Version {v.version_number} ({new Date(v.uploaded_at).toLocaleString()})
+              Version {v.version_number} ({new Date(v.uploaded_at + "Z").toLocaleString()})
             </option>
           ))}
         </select>
@@ -324,7 +325,7 @@ export default function VersionsPage() {
                         part.added ? "bg-green-900 text-green-300" : part.removed ? "bg-red-900 text-red-300" : "text-gray-300"
                       }`}
                     >
-                      {part.value.split("\n").map((line, i, arr) => (
+                      {part.value.split("\n").map((line: string, i: number, arr: string[]) => (
                         <div key={i}>
                           {part.added ? "+ " : part.removed ? "- " : "  "}
                           {line}
@@ -344,7 +345,7 @@ export default function VersionsPage() {
               <li key={version.version_number} className="flex justify-between items-center border-b py-2">
                 <span>
                   Version {version.version_number} ({(version.size / 1024).toFixed(2)} KB,{" "}
-                  {new Date(version.uploaded_at).toLocaleString()})
+                  {new Date(version.uploaded_at + "Z").toLocaleString()})
                 </span>
                 <div className="space-x-2">
                   <Button
